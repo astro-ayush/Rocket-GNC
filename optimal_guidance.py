@@ -1,31 +1,5 @@
 """
-optimal_guidance.py  –  Subtask 4: Nonlinear Optimal Predictor-Corrector Guidance
-===================================================================================
-Formulates re-entry guidance as a nonlinear optimal control problem.
-
-Objective (minimise):
-    J = w1 * ||terminal_error||²       (landing accuracy)
-      + w2 * integral(q_dot dt)        (integrated heat load)
-      + w3 * integral(sigma_dot² dt)   (control effort)
-
-Subject to:
-    • Nonlinear 3DOF ECEF dynamics with rotating Earth
-    • Wind disturbances (from EKF augmented state)
-    • Path constraints:
-        - Heat rate        q_dot ≤ 500  W/cm²
-        - Dynamic pressure q    ≤ 60   kPa
-        - g-load           n    ≤ 8    g
-        - Bank angle       |σ|  ≤ 70°
-        - Bank angle rate  |σ̇|  ≤ 20°/s
-
-Algorithm: Receding-horizon predictor-corrector
-    PREDICT  : integrate trajectory forward from current EKF state
-    EVALUATE : compute cost J from predicted trajectory
-    CORRECT  : gradient-descent update of piecewise-constant σ profile
-    SATURATE : project onto constraint set after each update
-
-Author : Ayush
-Task   : NGC Engineer Fitment Evaluation – Subtask 4
+optimal_guidance.py  -  Subtask 4: Nonlinear Optimal Predictor-Corrector Guidance
 """
 
 import numpy as np
@@ -55,9 +29,8 @@ MAX_ITER   = 20      # corrector iterations per guidance update
 STEP_SIZE  = 0.05    # gradient step size
 CONV_TOL   = 1e-5    # cost convergence tolerance
 
-# ─────────────────────────────────────────────────────────────────────────────
 # PHYSICS FUNCTIONS
-# ─────────────────────────────────────────────────────────────────────────────
+
 def density(r, k_rho=1.0):
     h = max(r - R_E, 0.)
     return k_rho * rho0 * np.exp(-h / H)
@@ -80,9 +53,8 @@ def g_load_val(r, V, gamma, phi, sigma, k_beta=1., k_rho=1., w_wind=0.):
     D   = q * S * (C_D / k_beta) / m
     return np.sqrt(L**2 + D**2) / 9.80665
 
-# ─────────────────────────────────────────────────────────────────────────────
 # 3DOF DYNAMICS
-# ─────────────────────────────────────────────────────────────────────────────
+
 def dynamics_aug(t, x, sigma, k_beta=1., k_rho=1., w_wind=0.):
     r,phi,lam,V,gamma,psi = x
     sg=np.sin(gamma); cg=np.cos(gamma)
@@ -109,9 +81,8 @@ def dynamics_aug(t, x, sigma, k_beta=1., k_rho=1., w_wind=0.):
           + (omega_E**2*r/(V*cg_s))*sphi*cphi*spsi
     ])
 
-# ─────────────────────────────────────────────────────────────────────────────
 # PREDICTOR: Integrate forward with piecewise-constant sigma profile
-# ─────────────────────────────────────────────────────────────────────────────
+
 def predict(x0, sigma_profile, t_go, k_beta=1., k_rho=1., w_wind=0.):
     """
     Integrate trajectory from x0 over t_go seconds using
@@ -165,9 +136,8 @@ def predict(x0, sigma_profile, t_go, k_beta=1., k_rho=1., w_wind=0.):
 
     return x, J_heat, J_effort
 
-# ─────────────────────────────────────────────────────────────────────────────
 # COST FUNCTION
-# ─────────────────────────────────────────────────────────────────────────────
+
 def cost_fn(x0, sigma_profile, t_go, phi_tgt, lam_tgt,
             k_beta=1., k_rho=1., w_wind=0.):
     x_f, J_heat, J_effort = predict(x0, sigma_profile, t_go,
@@ -180,9 +150,8 @@ def cost_fn(x0, sigma_profile, t_go, phi_tgt, lam_tgt,
     J    = W_TERMINAL*(d/1e4)**2 + W_HEAT*J_heat + W_EFFORT*J_effort
     return J, d
 
-# ─────────────────────────────────────────────────────────────────────────────
 # CORRECTOR: Gradient descent
-# ─────────────────────────────────────────────────────────────────────────────
+
 def correct(x0, sigma_profile, t_go, phi_tgt, lam_tgt,
             k_beta=1., k_rho=1., w_wind=0.):
     sigma  = sigma_profile.copy()
@@ -218,9 +187,8 @@ def correct(x0, sigma_profile, t_go, phi_tgt, lam_tgt,
 
     return sigma
 
-# ─────────────────────────────────────────────────────────────────────────────
 # OPTIMAL GUIDANCE CLASS
-# ─────────────────────────────────────────────────────────────────────────────
+
 class OptimalGuidance:
     """
     Receding-horizon predictor-corrector guidance law.
