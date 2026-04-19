@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # Reentry Guidance, Estimation & Robustness Analysis  
 ### Navigation, Guidance & Control Engineer – Fitment Evaluation
 
@@ -64,3 +65,7 @@ python main.py --task 5
 python main.py --all
 ```
 ---
+=======
+# Rocket-GNC
+GNC algorithm for Re-entry Vehicle
+>>>>>>> 55f59c083db373d93e800c93b267f0d436c89403
